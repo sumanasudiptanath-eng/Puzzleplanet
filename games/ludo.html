@@ -4,38 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PuzzlePlanet Ludo</title>
-
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#11152d;color:white;
- font-family:Arial;text-align:center
-}
+body{margin:0;background:#11152d;color:white;font-family:Arial;text-align:center}
 header{padding:15px;background:#202958}
 h1{color:#ffd54f;margin:5px}
 p{color:#ddd}
 .game{max-width:600px;margin:auto;padding:12px}
-.info{
- display:flex;justify-content:space-around;
- gap:6px;flex-wrap:wrap;margin:12px 0
-}
+.info{display:flex;justify-content:space-around;gap:6px;flex-wrap:wrap;margin:12px 0}
 .player{padding:9px;border-radius:9px;font-weight:bold}
 .red{background:#e74c3c;color:white}
 .green{background:#159b59;color:white}
 .yellow{background:#f1c40f;color:#222}
 .blue{background:#2879dc;color:white}
-
-#board{
- display:grid;grid-template-columns:repeat(15,1fr);
- width:100%;aspect-ratio:1;border:3px solid white;
- background:#fff;gap:1px
-}
-.cell{
- background:#f5f5f5;position:relative;
- display:flex;align-items:center;
- justify-content:center;flex-wrap:wrap;
- min-width:0;min-height:0
-}
+#board{display:grid;grid-template-columns:repeat(15,1fr);width:100%;aspect-ratio:1;border:3px solid white;background:#fff;gap:1px}
+.cell{background:#f5f5f5;position:relative;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-width:0;min-height:0}
 .track{background:#fff}
 .base-red{background:#f7b5b5}
 .base-green{background:#a9e9c2}
@@ -45,44 +28,25 @@ p{color:#ddd}
 .lane-green{background:#65d99a}
 .lane-yellow{background:#f3d34a}
 .lane-blue{background:#69a9f5}
-.center{
- background:conic-gradient(
- #e74c3c 0 25%,#159b59 0 50%,
- #f1c40f 0 75%,#2879dc 0
- )
-}
+.center{background:conic-gradient(#e74c3c 0 25%,#159b59 0 50%,#f1c40f 0 75%,#2879dc 0)}
 .safe{background:#e4e4e4}
-
-.token{
- width:42%;height:42%;border-radius:50%;
- border:1px solid white;color:white;
- font-size:clamp(7px,2vw,13px);
- font-weight:bold;cursor:pointer;padding:0;
- box-shadow:0 1px 3px #333
-}
+.token{width:42%;height:42%;border-radius:50%;border:1px solid white;color:white;font-size:clamp(7px,2vw,13px);font-weight:bold;cursor:pointer;padding:0;box-shadow:0 1px 3px #333}
 .token:disabled{cursor:default;opacity:1}
-.token.movable{
- outline:3px solid #ff9800;
- transform:scale(1.15);
- z-index:2
-}
+.token.movable{outline:3px solid #ff9800;transform:scale(1.15);z-index:2}
 .controls{margin:16px 0}
-button{
- border:0;border-radius:10px;padding:12px 17px;
- font-size:16px;font-weight:bold;
- cursor:pointer;margin:4px
-}
+button{border:0;border-radius:10px;padding:12px 17px;font-size:16px;font-weight:bold;cursor:pointer;margin:4px}
 #roll{background:#ffd54f;color:#222}
 #reset{background:#eee;color:#222}
-#message{
- background:#252e58;padding:14px;
- border-radius:10px;min-height:48px;margin:12px 0
-}
+#message{background:#252e58;padding:14px;border-radius:10px;min-height:48px;margin:12px 0}
 #dice{font-size:43px;margin:8px}
 small{color:#ccc}
+.selection{background:#202958;padding:15px;border-radius:14px;margin:12px 0}
+.selection h2{color:#ffd54f;margin:5px 0 12px}
+.mode{background:#fff;color:#222;min-width:85px}
+.mode.active{background:#ffd54f;outline:3px solid #ff9800}
+#modeInfo{color:#ddd;margin:10px 0}
 </style>
 </head>
-
 <body>
 <header>
 <h1>🌍 PuzzlePlanet</h1>
@@ -90,6 +54,15 @@ small{color:#ccc}
 </header>
 
 <div class="game">
+
+<div class="selection">
+<h2>👥 SELECT PLAYERS</h2>
+<button class="mode active" id="mode2" onclick="setMode(2)">2 PLAYERS</button>
+<button class="mode" id="mode3" onclick="setMode(3)">3 PLAYERS</button>
+<button class="mode" id="mode4" onclick="setMode(4)">4 PLAYERS</button>
+<div id="modeInfo">Red 🔴 vs Yellow 🟡</div>
+</div>
+
 <div class="info" id="players"></div>
 <div id="board"></div>
 
@@ -136,15 +109,36 @@ const bases=[
 
 const safe=[0,8,13,21,26,34,39,47];
 
+let activePlayers=[0,2];
 let tokens=[];
-let current=0;
+let currentIndex=0;
 let dice=0;
 let choices=[];
 let finished=false;
 
+function setMode(n){
+ if(dice!==0){
+  document.getElementById("message").textContent="Finish your current move first, then change players.";
+  return;
+ }
+
+ if(n===2)activePlayers=[0,2];
+ if(n===3)activePlayers=[0,1,2];
+ if(n===4)activePlayers=[0,1,2,3];
+
+ document.getElementById("mode2").classList.toggle("active",n===2);
+ document.getElementById("mode3").classList.toggle("active",n===3);
+ document.getElementById("mode4").classList.toggle("active",n===4);
+
+ document.getElementById("modeInfo").textContent=
+ activePlayers.map(p=>names[p]).join(" 🔴 vs ");
+
+ init();
+}
+
 function init(){
  tokens=Array.from({length:4},()=>Array(4).fill(-1));
- current=0;
+ currentIndex=0;
  dice=0;
  choices=[];
  finished=false;
@@ -153,7 +147,7 @@ function init(){
  document.getElementById("roll").textContent="ROLL DICE";
  document.getElementById("roll").onclick=rollDice;
  document.getElementById("message").textContent=
- "Red's turn! Roll the dice to start.";
+ names[activePlayers[0]]+"'s turn! Roll the dice to start.";
 
  render();
 }
@@ -199,14 +193,8 @@ function position(p,t){
  const s=tokens[p][t];
 
  if(s===-1)return bases[p][t];
-
- if(s<=50){
-  return path[(offsets[p]+s)%52];
- }
-
- if(s<=56){
-  return lanes[p][s-51];
- }
+ if(s<=50)return path[(offsets[p]+s)%52];
+ if(s<=56)return lanes[p][s-51];
 
  return [7,7];
 }
@@ -215,23 +203,21 @@ function render(){
  makeBoard();
 
  document.getElementById("players").innerHTML=
- names.map((n,p)=>
+ activePlayers.map(p=>
  `<span class="player ${colors[p]}">
- ${n} ${tokens[p].filter(x=>x===57).length}/4
+ ${names[p]} ${tokens[p].filter(x=>x===57).length}/4
  </span>`
  ).join("");
 
- for(let p=0;p<4;p++){
+ activePlayers.forEach(p=>{
   for(let t=0;t<4;t++){
    const [r,c]=position(p,t);
    const cell=document.getElementById("cell-"+r+"-"+c);
 
    const b=document.createElement("button");
-
    const movable=
-    p===current &&
-    choices.includes(t) &&
-    !finished;
+    p===activePlayers[currentIndex]&&
+    choices.includes(t)&&!finished;
 
    b.className="token "+colors[p]+
     (movable?" movable":"");
@@ -242,7 +228,7 @@ function render(){
 
    cell.appendChild(b);
   }
- }
+ });
 }
 
 function rollDice(){
@@ -250,7 +236,7 @@ function rollDice(){
 
  if(dice!==0){
   document.getElementById("message").textContent=
-   "Please choose a highlighted token or pass your turn.";
+   "Please select a highlighted token.";
   return;
  }
 
@@ -261,61 +247,51 @@ function rollDice(){
 
  choices=[];
 
+ const p=activePlayers[currentIndex];
+
  for(let t=0;t<4;t++){
-  const s=tokens[current][t];
+  const s=tokens[p][t];
 
   if(s===57)continue;
 
-  if(s===-1&&dice===6){
-   choices.push(t);
-  }
-  else if(s>=0&&s+dice<=57){
-   choices.push(t);
-  }
+  if(s===-1&&dice===6)choices.push(t);
+  else if(s>=0&&s+dice<=57)choices.push(t);
  }
 
  if(choices.length===0){
   document.getElementById("message").textContent=
-   names[current]+" rolled "+dice+
-   ". No possible move. Pass your turn.";
+   names[p]+" rolled "+dice+". No possible move. Pass turn.";
 
   document.getElementById("roll").textContent="PASS TURN";
   document.getElementById("roll").onclick=passTurn;
  }
  else{
   document.getElementById("message").textContent=
-   names[current]+" rolled "+dice+
-   ". Select a highlighted token.";
+   names[p]+" rolled "+dice+". Select a highlighted token.";
  }
 
  render();
 }
 
 function moveToken(p,t){
- if(p!==current||!choices.includes(t)||finished)return;
+ if(p!==activePlayers[currentIndex]||
+ !choices.includes(t)||finished)return;
 
- // Save dice before resetting it.
  const rolled=dice;
+ const old=tokens[p][t];
 
- let s=tokens[p][t];
-
- if(s===-1){
-  tokens[p][t]=0;
- }
- else{
-  tokens[p][t]+=rolled;
- }
+ if(old===-1)tokens[p][t]=0;
+ else tokens[p][t]+=rolled;
 
  const newPos=tokens[p][t];
  let captured=false;
 
- // Capture an opponent on a non-safe square.
  if(newPos<=50){
   const global=(offsets[p]+newPos)%52;
 
   if(!safe.includes(global)){
-   for(let op=0;op<4;op++){
-    if(op===p)continue;
+   activePlayers.forEach(op=>{
+    if(op===p)return;
 
     for(let ot=0;ot<4;ot++){
      const os=tokens[op][ot];
@@ -326,7 +302,7 @@ function moveToken(p,t){
       captured=true;
      }
     }
-   }
+   });
   }
  }
 
@@ -344,20 +320,18 @@ function moveToken(p,t){
   return;
  }
 
- // A six gives the same player another turn.
- if(rolled===6){
-  document.getElementById("dice").textContent="🎲";
+ document.getElementById("roll").textContent="ROLL DICE";
+ document.getElementById("roll").onclick=rollDice;
 
+ if(rolled===6||captured){
   document.getElementById("message").textContent=
    names[p]+" moved token "+(t+1)+
    (captured?" and captured an opponent!":"!")+
-   " 🎉 You rolled a 6. Roll again!";
+   " 🎉 Roll again!";
+  document.getElementById("dice").textContent="🎲";
  }
  else{
-  nextPlayer(
-   names[p]+" moved token "+(t+1)+
-   (captured?" and captured an opponent!":"!")
-  );
+  nextPlayer(names[p]+" moved token "+(t+1)+".");
   return;
  }
 
@@ -365,17 +339,16 @@ function moveToken(p,t){
 }
 
 function passTurn(){
- if(finished)return;
-
- if(dice===0||choices.length!==0)return;
+ if(finished||choices.length!==0)return;
 
  dice=0;
  choices=[];
- nextPlayer(names[current]+" could not move.");
+ nextPlayer(names[activePlayers[currentIndex]]+" could not move.");
 }
 
-function nextPlayer(previousMessage=""){
- current=(current+1)%4;
+function nextPlayer(previous=""){
+ currentIndex=(currentIndex+1)%activePlayers.length;
+
  dice=0;
  choices=[];
 
@@ -384,7 +357,7 @@ function nextPlayer(previousMessage=""){
  document.getElementById("dice").textContent="🎲";
 
  document.getElementById("message").textContent=
- previousMessage+" "+names[current]+"'s turn! Roll the dice.";
+ previous+" "+names[activePlayers[currentIndex]]+"'s turn! Roll the dice.";
 
  render();
 }
